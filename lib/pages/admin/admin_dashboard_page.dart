@@ -6,6 +6,7 @@ import 'admin_ekskul_page.dart';
 import 'admin_pertanyaan_page.dart';
 import 'admin_users_page.dart';
 import 'admin_profile_page.dart';
+import '../pendaftaran/admin/daftar_pendaftaran_page.dart';
 
 class AdminDashboardPage extends StatelessWidget {
   const AdminDashboardPage({super.key});
@@ -297,6 +298,15 @@ class AdminDashboardPage extends StatelessWidget {
                       const AdminUsersPage(),
                     ),
                   ),
+                  _CompactMenuCard(
+  icon: Icons.assignment_rounded,
+  title: 'Pendaftaran',
+  subtitle: 'Kelola pendaftaran siswa',
+  onTap: () => _openPage(
+    context,
+    const DaftarPendaftaranPage(),
+  ),
+),
                   _CompactMenuCard(
                     icon: Icons.person_rounded,
                     title: 'Profil Admin',
