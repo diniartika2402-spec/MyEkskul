@@ -24,7 +24,8 @@ class _DaftarPendaftaranPageState
   List<dynamic> daftarPendaftaran = [];
 
   bool isLoading = true;
-  String? errorMessage;
+bool isUpdatingStatus = false;
+String? errorMessage;
 
   String filterStatus = 'semua';
 
@@ -90,68 +91,78 @@ class _DaftarPendaftaranPageState
   // MENGUBAH STATUS PENDAFTARAN
   // ==========================================
 
-  Future<void> _ubahStatus({
-    required String id,
-    required String status,
-    required String catatan,
-  }) async {
+  
+Future<void> _ubahStatus({
+  required String id,
+  required String status,
+  required String catatan,
+}) async {
+  if (isUpdatingStatus) return;
 
-    try {
-      final response = await http.post(
-        Uri.parse(
-          '$baseUrl/pendaftaran/admin/update_status.php',
-        ),
-        body: {
-          'id': id,
-          'status': status,
-          'catatan_admin': catatan,
-        },
-      ).timeout(const Duration(seconds: 15));
+  setState(() {
+    isUpdatingStatus = true;
+  });
 
-      final data = jsonDecode(response.body);
+  try {
+    final response = await http.post(
+      Uri.parse(
+        '$baseUrl/pendaftaran/admin/update_status.php',
+      ),
+      body: {
+        'id': id,
+        'status': status,
+        'catatan_admin': catatan,
+      },
+    ).timeout(const Duration(seconds: 15));
 
-      if (data is! Map ||
-          response.statusCode != 200 ||
-          data['success'] != true) {
-        throw Exception(
-          data is Map
-              ? data['message'] ?? 'Gagal mengubah status'
-              : 'Respons server tidak valid',
-        );
-      }
+    final data = jsonDecode(response.body);
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            data['message'] ?? 'Status berhasil diperbarui',
-          ),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-
-      _ambilPendaftaran();
-
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal: $e'),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
+    if (data is! Map ||
+        response.statusCode != 200 ||
+        data['success'] != true) {
+      throw Exception(
+        data is Map
+            ? data['message'] ?? 'Gagal mengubah status'
+            : 'Respons server tidak valid',
       );
     }
-  }
 
-  // ==========================================
-  // DIALOG KONFIRMASI ADMIN
-  // ==========================================
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          data['message'] ?? 'Status berhasil diperbarui',
+        ),
+        backgroundColor: Colors.green,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+
+    await _ambilPendaftaran();
+
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Gagal: $e'),
+        backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        isUpdatingStatus = false;
+      });
+    }
+  }
+}
+
 
   
+
 Future<void> _dialogUbahStatus(
   Map<String, dynamic> item,
   String status,
@@ -159,96 +170,97 @@ Future<void> _dialogUbahStatus(
   final catatanController = TextEditingController();
   final bool ditolak = status == 'ditolak';
 
+  String? pesanError;
   String? catatan;
 
   try {
     catatan = await showDialog<String>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: Text(
-            ditolak
-                ? 'Tolak Pendaftaran'
-                : 'Setujui Pendaftaran',
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
+        return StatefulBuilder(
+          builder: (contextDialog, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              title: Text(
                 ditolak
-                    ? 'Apakah kamu yakin ingin menolak pendaftaran ${item['nama']}?'
-                    : 'Apakah kamu yakin ingin menyetujui pendaftaran ${item['nama']}?',
+                    ? 'Tolak Pendaftaran'
+                    : 'Setujui Pendaftaran',
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Catatan Admin',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: catatanController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: ditolak
-                      ? 'Tuliskan alasan penolakan...'
-                      : 'Tambahkan catatan (opsional)...',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ditolak
+                        ? 'Apakah kamu yakin ingin menolak pendaftaran ${item['nama']}?'
+                        : 'Apakah kamu yakin ingin menyetujui pendaftaran ${item['nama']}?',
                   ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    ditolak ? Colors.red : teal,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                final isiCatatan =
-                    catatanController.text.trim();
-
-                if (ditolak && isiCatatan.isEmpty) {
-                  ScaffoldMessenger.of(dialogContext)
-                      .showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Alasan penolakan wajib diisi',
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Catatan Admin',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: catatanController,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      hintText: ditolak
+                          ? 'Tuliskan alasan penolakan...'
+                          : 'Tambahkan catatan (opsional)...',
+                      errorText: pesanError,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                  );
-                  return;
-                }
-
-                Navigator.pop(
-                  dialogContext,
-                  isiCatatan,
-                );
-              },
-              child: Text(
-                ditolak ? 'Tolak' : 'Setujui',
+                  ),
+                ],
               ),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: const Text('Batal'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        ditolak ? Colors.red : teal,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    final isiCatatan =
+                        catatanController.text.trim();
+
+                    if (ditolak && isiCatatan.isEmpty) {
+                      setDialogState(() {
+                        pesanError =
+                            'Alasan penolakan wajib diisi';
+                      });
+                      return;
+                    }
+
+                    Navigator.of(dialogContext).pop(
+                      isiCatatan,
+                    );
+                  },
+                  child: Text(
+                    ditolak ? 'Tolak' : 'Setujui',
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
   } finally {
-    // Controller dihapus setelah dialog selesai ditutup.
     catatanController.dispose();
   }
 
@@ -404,9 +416,11 @@ Future<void> _dialogUbahStatus(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      _dialogUbahStatus(item, 'ditolak');
-                    },
+                    onPressed: isUpdatingStatus
+    ? null
+    : () {
+        _dialogUbahStatus(item, 'ditolak');
+      },
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 17,
@@ -425,9 +439,11 @@ Future<void> _dialogUbahStatus(
 
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      _dialogUbahStatus(item, 'disetujui');
-                    },
+                    onPressed: isUpdatingStatus
+    ? null
+    : () {
+        _dialogUbahStatus(item, 'disetujui');
+      },
                     icon: const Icon(
                       Icons.check_rounded,
                       size: 17,
