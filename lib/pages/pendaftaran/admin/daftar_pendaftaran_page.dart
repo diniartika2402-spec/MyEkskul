@@ -262,118 +262,111 @@ class _DaftarPendaftaranPageState
   // DIALOG KONFIRMASI ADMIN
   // ==========================================
 
-  Future<void> _dialogUbahStatus(
-    Map<String, dynamic> item,
-    String status,
-  ) async {
-    if (isUpdatingStatus) return;
+  
+Future<void> _dialogUbahStatus(
+  Map<String, dynamic> item,
+  String status,
+) async {
+  final bool ditolak = status == 'ditolak';
 
-    final catatanController = TextEditingController();
+  String isiCatatan = '';
+  String? pesanError;
 
-    final bool ditolak = status == 'ditolak';
-
-    String? pesanError;
-    String? catatan;
-
-    try {
-      catatan = await showDialog<String>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (contextDialog, setDialogState) {
-              return AlertDialog(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                title: Text(
+  final catatan = await showDialog<String>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (contextDialog, setDialogState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            title: Text(
+              ditolak
+                  ? 'Tolak Pendaftaran'
+                  : 'Setujui Pendaftaran',
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   ditolak
-                      ? 'Tolak Pendaftaran'
-                      : 'Setujui Pendaftaran',
+                      ? 'Apakah kamu yakin ingin menolak pendaftaran ${item['nama']}?'
+                      : 'Apakah kamu yakin ingin menyetujui pendaftaran ${item['nama']}?',
                 ),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      ditolak
-                          ? 'Apakah kamu yakin ingin menolak pendaftaran ${item['nama']}?'
-                          : 'Apakah kamu yakin ingin menyetujui pendaftaran ${item['nama']}?',
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Catatan Admin',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: catatanController,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: ditolak
-                            ? 'Tuliskan alasan penolakan...'
-                            : 'Tambahkan catatan (opsional)...',
-                        errorText: pesanError,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                    },
-                    child: const Text('Batal'),
+                const SizedBox(height: 16),
+                const Text(
+                  'Catatan Admin',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
                   ),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                          ditolak ? Colors.red : teal,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: () {
-                      final isiCatatan =
-                          catatanController.text.trim();
-
-                      if (ditolak && isiCatatan.isEmpty) {
-                        setDialogState(() {
-                          pesanError =
-                              'Alasan penolakan wajib diisi';
-                        });
-                        return;
-                      }
-
-                      Navigator.of(dialogContext).pop(
-                        isiCatatan,
-                      );
-                    },
-                    child: Text(
-                      ditolak ? 'Tolak' : 'Setujui',
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  maxLines: 3,
+                  onChanged: (value) {
+                    isiCatatan = value;
+                  },
+                  decoration: InputDecoration(
+                    hintText: ditolak
+                        ? 'Tuliskan alasan penolakan...'
+                        : 'Tambahkan catatan (opsional)...',
+                    errorText: pesanError,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                ],
-              );
-            },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                },
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor:
+                      ditolak ? Colors.red : teal,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () {
+                  if (ditolak && isiCatatan.trim().isEmpty) {
+                    setDialogState(() {
+                      pesanError =
+                          'Alasan penolakan wajib diisi';
+                    });
+                    return;
+                  }
+
+                  Navigator.of(dialogContext).pop(
+                    isiCatatan.trim(),
+                  );
+                },
+                child: Text(
+                  ditolak ? 'Tolak' : 'Setujui',
+                ),
+              ),
+            ],
           );
         },
       );
-    } finally {
-      catatanController.dispose();
-    }
+    },
+  );
 
-    if (!mounted || catatan == null) return;
+  if (!mounted || catatan == null) return;
 
-    await _ubahStatus(
-      id: item['id'].toString(),
-      status: status,
-      catatan: catatan,
-    );
-  }
+  await _ubahStatus(
+    id: item['id'].toString(),
+    status: status,
+    catatan: catatan,
+  );
+}
+
 
   // ==========================================
   // WARNA STATUS
