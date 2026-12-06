@@ -1,5 +1,7 @@
 
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'kuesioner_page.dart';
 import 'hasil_page.dart';
@@ -8,8 +10,9 @@ import 'profile_page.dart';
 import 'tentang_page.dart';
 import '../auth/login_page.dart';
 import 'kuesioner_intro_page.dart';
+import '../notifikasi/notifikasi_page.dart';
 
-class DashboardPage extends StatelessWidget {
+class DashboardPage extends StatefulWidget {
   final int userId;
   final String nama;
   final String email;
@@ -21,6 +24,13 @@ class DashboardPage extends StatelessWidget {
     required this.email,
   });
 
+  @override
+  State<DashboardPage> createState() =>
+      _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+
   static const Color navy = Color(0xFF172C3F);
   static const Color teal = Color(0xFF0F766E);
   static const Color mint = Color(0xFFE5F3F0);
@@ -29,7 +39,71 @@ class DashboardPage extends StatelessWidget {
   static const Color muted = Color(0xFF8793A1);
   static const Color border = Color(0xFFE8EDF0);
 
+  static const String baseUrl =
+      'http://10.0.2.2/myekskul_api';
+
+  int jumlahBelumDibaca = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    ambilJumlahNotifikasi();
+  }
+
+  // =====================================
+  // AMBIL JUMLAH NOTIFIKASI
+  // =====================================
+
+  Future<void> ambilJumlahNotifikasi() async {
+    try {
+      final response = await http.get(
+        Uri.parse(
+          '$baseUrl/notifikasi/siswa/get.php?user_id=${widget.userId}',
+        ),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode != 200) return;
+
+      final data = jsonDecode(response.body);
+
+      if (data is Map && data['success'] == true) {
+        if (!mounted) return;
+
+        setState(() {
+          jumlahBelumDibaca =
+              int.tryParse(
+                data['jumlah_belum_dibaca'].toString(),
+              ) ?? 0;
+        });
+      }
+    } catch (e) {
+      debugPrint('Gagal mengambil jumlah notifikasi: $e');
+    }
+  }
+
+  // =====================================
+  // BUKA NOTIFIKASI
+  // =====================================
+
+  Future<void> openNotifikasi(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NotifikasiPage(
+          userId: widget.userId,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    // Perbarui badge setelah kembali
+    ambilJumlahNotifikasi();
+  }
+
+  // =====================================
   // NAVIGASI
+  // =====================================
 
   void openPage(BuildContext context, Widget page) {
     Navigator.push(
@@ -39,27 +113,33 @@ class DashboardPage extends StatelessWidget {
   }
 
   void openKuesioner(BuildContext context) {
-  openPage(context, KuesionerIntroPage(userId: userId));
-}
+    openPage(
+      context,
+      KuesionerIntroPage(userId: widget.userId),
+    );
+  }
 
   void openHasil(BuildContext context) {
-    openPage(context, HasilPage(userId: userId));
+    openPage(
+      context,
+      HasilPage(userId: widget.userId),
+    );
   }
 
   void openEkskul(BuildContext context) {
-  openPage(
-    context,
-    EkstrakurikulerPage(userId: userId),
-  );
-}
+    openPage(
+      context,
+      EkstrakurikulerPage(userId: widget.userId),
+    );
+  }
 
   void openProfile(BuildContext context) {
     openPage(
       context,
       ProfilePage(
-        userId: userId,
-        nama: nama,
-        email: email,
+        userId: widget.userId,
+        nama: widget.nama,
+        email: widget.email,
       ),
     );
   }
@@ -67,6 +147,10 @@ class DashboardPage extends StatelessWidget {
   void openTentang(BuildContext context) {
     openPage(context, const TentangPage());
   }
+
+  // =====================================
+  // LOGOUT
+  // =====================================
 
   Future<void> logout(BuildContext context) async {
     final result = await showDialog<bool>(
@@ -81,11 +165,13 @@ class DashboardPage extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () =>
+                Navigator.pop(dialogContext, false),
             child: const Text('Batal'),
           ),
           ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () =>
+                Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
@@ -107,12 +193,70 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
+  // =====================================
+  // IKON LONCENG NOTIFIKASI
+  // =====================================
+
+  Widget buildNotificationButton(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        IconButton(
+          onPressed: () => openNotifikasi(context),
+          tooltip: 'Notifikasi',
+          icon: const Icon(
+            Icons.notifications_none_rounded,
+            color: Colors.white,
+            size: 28,
+          ),
+        ),
+
+        if (jumlahBelumDibaca > 0)
+          Positioned(
+            right: 4,
+            top: 3,
+            child: Container(
+              constraints: const BoxConstraints(
+                minWidth: 17,
+                minHeight: 17,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.red,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: const Color(0xFF172C3F),
+                  width: 1.5,
+                ),
+              ),
+              child: Text(
+                jumlahBelumDibaca > 99
+                    ? '99+'
+                    : '$jumlahBelumDibaca',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // =====================================
   // HEADER
+  // =====================================
 
   Widget buildHeader(BuildContext context) {
-    final firstName = nama.trim().isEmpty
+    final firstName = widget.nama.trim().isEmpty
         ? 'Siswa'
-        : nama.trim().split(' ').first;
+        : widget.nama.trim().split(' ').first;
 
     return Container(
       width: double.infinity,
@@ -134,6 +278,7 @@ class DashboardPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
           Row(
             children: [
               Container(
@@ -177,6 +322,10 @@ class DashboardPage extends StatelessWidget {
                 ),
               ),
 
+              // IKON LONCENG
+              buildNotificationButton(context),
+
+              // MENU AKUN
               PopupMenuButton<String>(
                 icon: const Icon(
                   Icons.account_circle_outlined,
@@ -283,7 +432,9 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
+  // =====================================
   // REKOMENDASI
+  // =====================================
 
   Widget buildRecommendation(BuildContext context) {
     return Container(
@@ -296,6 +447,7 @@ class DashboardPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
           Row(
             children: [
               const Expanded(
@@ -380,7 +532,9 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
+  // =====================================
   // MENU ITEM
+  // =====================================
 
   Widget menuItem({
     required IconData icon,
@@ -407,6 +561,7 @@ class DashboardPage extends StatelessWidget {
           ),
           child: Row(
             children: [
+
               Container(
                 width: 43,
                 height: 43,
@@ -459,18 +614,22 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
+  // =====================================
   // BUILD
+  // =====================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: background,
+
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+
               buildHeader(context),
 
               Padding(
@@ -480,6 +639,7 @@ class DashboardPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+
                     buildRecommendation(context),
 
                     const SizedBox(height: 27),
@@ -511,7 +671,7 @@ class DashboardPage extends StatelessWidget {
                       title: 'Kuesioner Minat',
                       subtitle: 'Kenali minat dan bakatmu',
                       iconColor: teal,
-                      iconBg: const Color(0xFFE3F2EF),
+                      iconBg: Color(0xFFE3F2EF),
                       onTap: () => openKuesioner(context),
                     ),
 
@@ -521,8 +681,8 @@ class DashboardPage extends StatelessWidget {
                       icon: Icons.emoji_events_outlined,
                       title: 'Hasil Rekomendasi',
                       subtitle: 'Lihat hasil rekomendasi ekskul',
-                      iconColor: const Color(0xFFD18A18),
-                      iconBg: const Color(0xFFFFF2D9),
+                      iconColor: Color(0xFFD18A18),
+                      iconBg: Color(0xFFFFF2D9),
                       onTap: () => openHasil(context),
                     ),
 
@@ -532,9 +692,23 @@ class DashboardPage extends StatelessWidget {
                       icon: Icons.groups_outlined,
                       title: 'Daftar Ekstrakurikuler',
                       subtitle: 'Jelajahi kegiatan sekolah',
-                      iconColor: const Color(0xFF5868C7),
-                      iconBg: const Color(0xFFEAECFA),
+                      iconColor: Color(0xFF5868C7),
+                      iconBg: Color(0xFFEAECFA),
                       onTap: () => openEkskul(context),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // MENU NOTIFIKASI
+                    menuItem(
+                      icon: Icons.notifications_active_outlined,
+                      title: 'Notifikasi',
+                      subtitle: jumlahBelumDibaca > 0
+                          ? '$jumlahBelumDibaca notifikasi belum dibaca'
+                          : 'Lihat pemberitahuan pendaftaran',
+                      iconColor: teal,
+                      iconBg: Color(0xFFE3F2EF),
+                      onTap: () => openNotifikasi(context),
                     ),
 
                     const SizedBox(height: 10),
@@ -543,30 +717,32 @@ class DashboardPage extends StatelessWidget {
                       icon: Icons.person_outline_rounded,
                       title: 'Profil Saya',
                       subtitle: 'Lihat informasi akun',
-                      iconColor: const Color(0xFFD45D64),
-                      iconBg: const Color(0xFFFCE9EA),
+                      iconColor: Color(0xFFD45D64),
+                      iconBg: Color(0xFFFCE9EA),
                       onTap: () => openProfile(context),
                     ),
 
                     const SizedBox(height: 25),
 
                     // ABOUT
-
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F2F0),
+                        color: Color(0xFFE8F2F0),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
+
                           const Icon(
                             Icons.school_outlined,
                             color: teal,
                             size: 27,
                           ),
+
                           const SizedBox(width: 12),
+
                           const Expanded(
                             child: Column(
                               crossAxisAlignment:
@@ -593,6 +769,7 @@ class DashboardPage extends StatelessWidget {
                               ],
                             ),
                           ),
+
                           IconButton(
                             onPressed: () => openTentang(context),
                             icon: const Icon(
@@ -617,6 +794,7 @@ class DashboardPage extends StatelessWidget {
                         ),
                       ),
                     ),
+
                   ],
                 ),
               ),
