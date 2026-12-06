@@ -11,6 +11,7 @@ import 'tentang_page.dart';
 import '../auth/login_page.dart';
 import 'kuesioner_intro_page.dart';
 import '../notifikasi/notifikasi_page.dart';
+import '../pendaftaran/siswa/riwayat_pendaftaran_page.dart';
 
 class DashboardPage extends StatefulWidget {
   final int userId;
@@ -33,7 +34,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
   static const Color navy = Color(0xFF172C3F);
   static const Color teal = Color(0xFF0F766E);
-  static const Color mint = Color(0xFFE5F3F0);
   static const Color background = Color(0xFFF5F7F8);
   static const Color dark = Color(0xFF243447);
   static const Color muted = Color(0xFF8793A1);
@@ -143,6 +143,15 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
     );
   }
+
+  void openRiwayat(BuildContext context) {
+  openPage(
+    context,
+    RiwayatPendaftaranPage(
+      userId: widget.userId,
+    ),
+  );
+}
 
   void openTentang(BuildContext context) {
     openPage(context, const TentangPage());
@@ -721,6 +730,15 @@ class _DashboardPageState extends State<DashboardPage> {
                       iconBg: Color(0xFFFCE9EA),
                       onTap: () => openProfile(context),
                     ),
+
+                    menuItem(
+  icon: Icons.history_rounded,
+  title: 'Riwayat Pendaftaran',
+  subtitle: 'Lihat seluruh riwayat pendaftaran ekskul',
+  iconColor: const Color(0xFF0F766E),
+  iconBg: const Color(0xFFDDF3EF),
+  onTap: () => openRiwayat(context),
+),
 
                     const SizedBox(height: 25),
 
