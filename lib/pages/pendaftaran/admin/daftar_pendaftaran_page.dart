@@ -24,10 +24,17 @@ class _DaftarPendaftaranPageState
   List<dynamic> daftarPendaftaran = [];
 
   bool isLoading = true;
-bool isUpdatingStatus = false;
-String? errorMessage;
+  bool isUpdatingStatus = false;
+
+  String? errorMessage;
 
   String filterStatus = 'semua';
+
+  // Controller pencarian
+  final TextEditingController _searchController =
+      TextEditingController();
+
+  String kataPencarian = '';
 
   @override
   void initState() {
@@ -35,8 +42,14 @@ String? errorMessage;
     _ambilPendaftaran();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   // ==========================================
-  // MENGAMBIL DATA PENDAFTARAN DARI PHP
+  // MENGAMBIL DATA PENDAFTARAN
   // ==========================================
 
   Future<void> _ambilPendaftaran() async {
@@ -88,191 +101,279 @@ String? errorMessage;
   }
 
   // ==========================================
+  // PENCARIAN PENDAFTARAN
+  // ==========================================
+
+  Widget _buildSearchField() {
+    return TextField(
+      controller: _searchController,
+      onChanged: (value) {
+        setState(() {
+          kataPencarian = value.trim().toLowerCase();
+        });
+      },
+      decoration: InputDecoration(
+        hintText: 'Cari nama siswa atau NIS...',
+        hintStyle: const TextStyle(
+          fontSize: 13,
+          color: Colors.grey,
+        ),
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          color: teal,
+        ),
+        suffixIcon: kataPencarian.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () {
+                  _searchController.clear();
+
+                  setState(() {
+                    kataPencarian = '';
+                  });
+                },
+              )
+            : null,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(
+            color: Color(0xFFE2EAE8),
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(
+            color: Color(0xFFE2EAE8),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(
+            color: teal,
+            width: 1.4,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
+  // MEMFILTER DATA PENCARIAN
+  // ==========================================
+
+  List<dynamic> _hasilPencarian() {
+    if (kataPencarian.isEmpty) {
+      return daftarPendaftaran;
+    }
+
+    return daftarPendaftaran.where((item) {
+      final nama = (item['nama'] ?? '')
+          .toString()
+          .toLowerCase();
+
+      final nis = (item['nis'] ?? '')
+          .toString()
+          .toLowerCase();
+
+      return nama.contains(kataPencarian) ||
+          nis.contains(kataPencarian);
+    }).toList();
+  }
+
+  // ==========================================
   // MENGUBAH STATUS PENDAFTARAN
   // ==========================================
 
-  
-Future<void> _ubahStatus({
-  required String id,
-  required String status,
-  required String catatan,
-}) async {
-  if (isUpdatingStatus) return;
+  Future<void> _ubahStatus({
+    required String id,
+    required String status,
+    required String catatan,
+  }) async {
+    if (isUpdatingStatus) return;
 
-  setState(() {
-    isUpdatingStatus = true;
-  });
+    setState(() {
+      isUpdatingStatus = true;
+    });
 
-  try {
-    final response = await http.post(
-      Uri.parse(
-        '$baseUrl/pendaftaran/admin/update_status.php',
-      ),
-      body: {
-        'id': id,
-        'status': status,
-        'catatan_admin': catatan,
-      },
-    ).timeout(const Duration(seconds: 15));
-
-    final data = jsonDecode(response.body);
-
-    if (data is! Map ||
-        response.statusCode != 200 ||
-        data['success'] != true) {
-      throw Exception(
-        data is Map
-            ? data['message'] ?? 'Gagal mengubah status'
-            : 'Respons server tidak valid',
-      );
-    }
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          data['message'] ?? 'Status berhasil diperbarui',
+    try {
+      final response = await http.post(
+        Uri.parse(
+          '$baseUrl/pendaftaran/admin/update_status.php',
         ),
-        backgroundColor: Colors.green,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+        body: {
+          'id': id,
+          'status': status,
+          'catatan_admin': catatan,
+        },
+      ).timeout(const Duration(seconds: 15));
 
-    await _ambilPendaftaran();
+      final data = jsonDecode(response.body);
 
-  } catch (e) {
-    if (!mounted) return;
+      if (data is! Map ||
+          response.statusCode != 200 ||
+          data['success'] != true) {
+        throw Exception(
+          data is Map
+              ? data['message'] ?? 'Gagal mengubah status'
+              : 'Respons server tidak valid',
+        );
+      }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Gagal: $e'),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  } finally {
-    if (mounted) {
-      setState(() {
-        isUpdatingStatus = false;
-      });
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            data['message'] ?? 'Status berhasil diperbarui',
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      await _ambilPendaftaran();
+
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal: $e'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isUpdatingStatus = false;
+        });
+      }
     }
   }
-}
 
+  // ==========================================
+  // DIALOG KONFIRMASI ADMIN
+  // ==========================================
 
-  
+  Future<void> _dialogUbahStatus(
+    Map<String, dynamic> item,
+    String status,
+  ) async {
+    if (isUpdatingStatus) return;
 
-Future<void> _dialogUbahStatus(
-  Map<String, dynamic> item,
-  String status,
-) async {
-  final catatanController = TextEditingController();
-  final bool ditolak = status == 'ditolak';
+    final catatanController = TextEditingController();
 
-  String? pesanError;
-  String? catatan;
+    final bool ditolak = status == 'ditolak';
 
-  try {
-    catatan = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (contextDialog, setDialogState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-              title: Text(
-                ditolak
-                    ? 'Tolak Pendaftaran'
-                    : 'Setujui Pendaftaran',
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ditolak
-                        ? 'Apakah kamu yakin ingin menolak pendaftaran ${item['nama']}?'
-                        : 'Apakah kamu yakin ingin menyetujui pendaftaran ${item['nama']}?',
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Catatan Admin',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
+    String? pesanError;
+    String? catatan;
+
+    try {
+      catatan = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (contextDialog, setDialogState) {
+              return AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                title: Text(
+                  ditolak
+                      ? 'Tolak Pendaftaran'
+                      : 'Setujui Pendaftaran',
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ditolak
+                          ? 'Apakah kamu yakin ingin menolak pendaftaran ${item['nama']}?'
+                          : 'Apakah kamu yakin ingin menyetujui pendaftaran ${item['nama']}?',
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: catatanController,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      hintText: ditolak
-                          ? 'Tuliskan alasan penolakan...'
-                          : 'Tambahkan catatan (opsional)...',
-                      errorText: pesanError,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Catatan Admin',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: catatanController,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: ditolak
+                            ? 'Tuliskan alasan penolakan...'
+                            : 'Tambahkan catatan (opsional)...',
+                        errorText: pesanError,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop();
+                    },
+                    child: const Text('Batal'),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          ditolak ? Colors.red : teal,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () {
+                      final isiCatatan =
+                          catatanController.text.trim();
+
+                      if (ditolak && isiCatatan.isEmpty) {
+                        setDialogState(() {
+                          pesanError =
+                              'Alasan penolakan wajib diisi';
+                        });
+                        return;
+                      }
+
+                      Navigator.of(dialogContext).pop(
+                        isiCatatan,
+                      );
+                    },
+                    child: Text(
+                      ditolak ? 'Tolak' : 'Setujui',
                     ),
                   ),
                 ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                  },
-                  child: const Text('Batal'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        ditolak ? Colors.red : teal,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    final isiCatatan =
-                        catatanController.text.trim();
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      catatanController.dispose();
+    }
 
-                    if (ditolak && isiCatatan.isEmpty) {
-                      setDialogState(() {
-                        pesanError =
-                            'Alasan penolakan wajib diisi';
-                      });
-                      return;
-                    }
+    if (!mounted || catatan == null) return;
 
-                    Navigator.of(dialogContext).pop(
-                      isiCatatan,
-                    );
-                  },
-                  child: Text(
-                    ditolak ? 'Tolak' : 'Setujui',
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    await _ubahStatus(
+      id: item['id'].toString(),
+      status: status,
+      catatan: catatan,
     );
-  } finally {
-    catatanController.dispose();
   }
-
-  if (!mounted || catatan == null) return;
-
-  await _ubahStatus(
-    id: item['id'].toString(),
-    status: status,
-    catatan: catatan,
-  );
-}
-
 
   // ==========================================
   // WARNA STATUS
@@ -321,7 +422,8 @@ Future<void> _dialogUbahStatus(
   // ==========================================
 
   Widget _buildCard(Map<String, dynamic> item) {
-    final status = item['status']?.toString() ?? 'menunggu';
+    final status =
+        item['status']?.toString() ?? 'menunggu';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
@@ -336,7 +438,6 @@ Future<void> _dialogUbahStatus(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -350,6 +451,7 @@ Future<void> _dialogUbahStatus(
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               _statusBadge(status),
             ],
           ),
@@ -417,10 +519,13 @@ Future<void> _dialogUbahStatus(
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: isUpdatingStatus
-    ? null
-    : () {
-        _dialogUbahStatus(item, 'ditolak');
-      },
+                        ? null
+                        : () {
+                            _dialogUbahStatus(
+                              item,
+                              'ditolak',
+                            );
+                          },
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 17,
@@ -440,10 +545,13 @@ Future<void> _dialogUbahStatus(
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: isUpdatingStatus
-    ? null
-    : () {
-        _dialogUbahStatus(item, 'disetujui');
-      },
+                        ? null
+                        : () {
+                            _dialogUbahStatus(
+                              item,
+                              'disetujui',
+                            );
+                          },
                     icon: const Icon(
                       Icons.check_rounded,
                       size: 17,
@@ -462,6 +570,10 @@ Future<void> _dialogUbahStatus(
       ),
     );
   }
+
+  // ==========================================
+  // INFORMASI SISWA
+  // ==========================================
 
   Widget _infoRow(String label, dynamic value) {
     return Padding(
@@ -523,13 +635,18 @@ Future<void> _dialogUbahStatus(
               selectedColor: teal,
               backgroundColor: Colors.white,
               labelStyle: TextStyle(
-                color: selected ? Colors.white : Colors.black87,
+                color: selected
+                    ? Colors.white
+                    : Colors.black87,
                 fontWeight: FontWeight.w700,
               ),
               onSelected: (_) {
+                if (filterStatus == filter) return;
+
                 setState(() {
                   filterStatus = filter;
                 });
+
                 _ambilPendaftaran();
               },
             ),
@@ -545,6 +662,8 @@ Future<void> _dialogUbahStatus(
 
   @override
   Widget build(BuildContext context) {
+    final hasil = _hasilPencarian();
+
     return Scaffold(
       backgroundColor: background,
 
@@ -560,7 +679,7 @@ Future<void> _dialogUbahStatus(
         elevation: 0,
         actions: [
           IconButton(
-            onPressed: _ambilPendaftaran,
+            onPressed: isLoading ? null : _ambilPendaftaran,
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Muat ulang',
           ),
@@ -597,6 +716,12 @@ Future<void> _dialogUbahStatus(
 
                   const SizedBox(height: 18),
 
+                  // Kolom pencarian
+                  _buildSearchField(),
+
+                  const SizedBox(height: 14),
+
+                  // Filter status
                   _buildFilter(),
                 ],
               ),
@@ -635,23 +760,38 @@ Future<void> _dialogUbahStatus(
                             ),
                           ),
                         )
-                      : daftarPendaftaran.isEmpty
-                          ? const Center(
+                      : hasil.isEmpty
+                          ? Center(
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.inbox_outlined,
+                                    kataPencarian.isNotEmpty
+                                        ? Icons.search_off_rounded
+                                        : Icons.inbox_outlined,
                                     size: 55,
                                     color: Colors.grey,
                                   ),
-                                  SizedBox(height: 12),
+                                  const SizedBox(height: 12),
                                   Text(
-                                    'Belum ada pendaftaran',
-                                    style: TextStyle(
+                                    kataPencarian.isNotEmpty
+                                        ? 'Siswa tidak ditemukan'
+                                        : 'Belum ada pendaftaran',
+                                    style: const TextStyle(
                                       color: Colors.grey,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
+                                  if (kataPencarian.isNotEmpty) ...[
+                                    const SizedBox(height: 5),
+                                    const Text(
+                                      'Coba gunakan nama atau NIS lainnya.',
+                                      style: TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             )
@@ -662,11 +802,11 @@ Future<void> _dialogUbahStatus(
                                 padding: const EdgeInsets.fromLTRB(
                                   16, 0, 16, 25,
                                 ),
-                                itemCount: daftarPendaftaran.length,
+                                itemCount: hasil.length,
                                 itemBuilder: (context, index) {
                                   final item =
                                       Map<String, dynamic>.from(
-                                    daftarPendaftaran[index],
+                                    hasil[index],
                                   );
 
                                   return _buildCard(item);
