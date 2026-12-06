@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+
 class PendaftaranPage extends StatefulWidget {
   final String namaEkskul;
   final int userId;
@@ -54,6 +55,7 @@ class _PendaftaranPageState extends State<PendaftaranPage> {
   }
 
   
+
 Future<void> _kirimPendaftaran() async {
   if (!_formKey.currentState!.validate()) return;
 
@@ -67,19 +69,34 @@ Future<void> _kirimPendaftaran() async {
       body: {
         'user_id': widget.userId.toString(),
         'ekskul_id': widget.ekskulId.toString(),
+        'nama': _namaController.text.trim(),
+        'nis': _nisController.text.trim(),
+        'kelas': _kelasController.text.trim(),
+        'no_hp': _noHpController.text.trim(),
         'alasan': _alasanController.text.trim(),
       },
     ).timeout(const Duration(seconds: 15));
 
-    final dynamic data = jsonDecode(response.body);
+    // Periksa respons dari PHP.
+    debugPrint('STATUS: ${response.statusCode}');
+    debugPrint('RESPONSE: ${response.body}');
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception(
+        'Respons PHP bukan JSON: ${response.body}',
+      );
+    }
 
     if (data is! Map) {
-      throw Exception('Respons server tidak valid');
+      throw Exception('Format respons server tidak valid');
     }
 
     if (response.statusCode == 200 &&
         data['success'] == true) {
-
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -94,7 +111,6 @@ Future<void> _kirimPendaftaran() async {
       );
 
       Navigator.pop(context, true);
-
     } else {
       throw Exception(
         data['message'] ??
@@ -106,9 +122,7 @@ Future<void> _kirimPendaftaran() async {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Gagal mengirim pendaftaran: $e',
-        ),
+        content: Text('Gagal mengirim pendaftaran: $e'),
         backgroundColor: Colors.red,
         behavior: SnackBarBehavior.floating,
       ),
@@ -121,6 +135,8 @@ Future<void> _kirimPendaftaran() async {
     }
   }
 }
+
+
 
 
   @override
