@@ -7,6 +7,7 @@ import 'admin_pertanyaan_page.dart';
 import 'admin_users_page.dart';
 import 'admin_profile_page.dart';
 import '../pendaftaran/admin/daftar_pendaftaran_page.dart';
+import 'admin_laporan_page.dart';
 
 class AdminDashboardPage extends StatelessWidget {
   const AdminDashboardPage({super.key});
@@ -305,6 +306,15 @@ class AdminDashboardPage extends StatelessWidget {
   onTap: () => _openPage(
     context,
     const DaftarPendaftaranPage(),
+  ),
+),
+                  _CompactMenuCard(
+  icon: Icons.bar_chart_rounded,
+  title: 'Laporan',
+  subtitle: 'Laporan dan rekap data',
+  onTap: () => _openPage(
+    context,
+    const AdminLaporanPage(),
   ),
 ),
                   _CompactMenuCard(

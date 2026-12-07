@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,48 +18,33 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
   static const Color textColor = Color(0xFF172033);
   static const Color mutedColor = Color(0xFF64748B);
 
-  // Sesuaikan alamat jika menggunakan perangkat fisik.
-  static const String baseUrl =
-      'http://10.0.2.2/myekskul_api/ekskul/';
-
+  static const String baseUrl = 'http://10.0.2.2/myekskul_api/ekskul/';
   static const String uploadUrl =
       'http://10.0.2.2/myekskul_api/ekskul/dokumentasi/upload_dokumentasi.php';
 
-  final TextEditingController searchController =
-      TextEditingController();
-
+  final TextEditingController searchController = TextEditingController();
   final ImagePicker imagePicker = ImagePicker();
 
   List<Map<String, dynamic>> ekskulList = [];
-
   bool isLoading = true;
   bool isSaving = false;
   String searchQuery = '';
 
   List<Map<String, dynamic>> get filteredEkskul {
     final query = searchQuery.toLowerCase().trim();
-
     if (query.isEmpty) return ekskulList;
 
     return ekskulList.where((item) {
-      return (item['nama'] ?? '')
-              .toString()
-              .toLowerCase()
-              .contains(query) ||
-          (item['pembina'] ?? '')
-              .toString()
-              .toLowerCase()
-              .contains(query);
+      return (item['nama'] ?? '').toString().toLowerCase().contains(query) ||
+          (item['pembina'] ?? '').toString().toLowerCase().contains(query);
     }).toList();
   }
 
-  int get totalAktif => ekskulList
-      .where((e) => e['status'] == 'aktif')
-      .length;
+  int get totalAktif =>
+      ekskulList.where((e) => e['status'] == 'aktif').length;
 
-  int get totalNonaktif => ekskulList
-      .where((e) => e['status'] == 'nonaktif')
-      .length;
+  int get totalNonaktif =>
+      ekskulList.where((e) => e['status'] == 'nonaktif').length;
 
   @override
   void initState() {
@@ -91,9 +75,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
   // ==============================
 
   Future<void> ambilData() async {
-    if (mounted) {
-      setState(() => isLoading = true);
-    }
+    if (mounted) setState(() => isLoading = true);
 
     try {
       final response = await http
@@ -101,18 +83,18 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
           .timeout(const Duration(seconds: 20));
 
       if (response.statusCode != 200) {
-        throw Exception('Server tidak merespons');
+        throw Exception('Server tidak merespons (${response.statusCode})');
       }
 
       final result = jsonDecode(response.body);
-
-      if (result['success'] != true) {
-        throw Exception(result['message'] ?? 'Gagal mengambil data');
+      if (result is! Map || result['success'] != true) {
+        throw Exception(result is Map
+            ? result['message'] ?? 'Gagal mengambil data'
+            : 'Format respons server tidak valid');
       }
 
       final List<dynamic> data = result['data'] ?? [];
-
-      final List<Map<String, dynamic>> hasil = data
+      final hasil = data
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
 
@@ -120,20 +102,20 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
       for (final ekskul in hasil) {
         try {
           final id = ekskul['id'].toString();
-
-          final fotoResponse = await http.get(
-            Uri.parse(
-              '${baseUrl}get_dokumentasi.php?ekskul_id=$id',
-            ),
-          ).timeout(const Duration(seconds: 15));
+          final fotoResponse = await http
+              .get(
+                Uri.parse(
+                  '${baseUrl}get_dokumentasi.php?ekskul_id=$id',
+                ),
+              )
+              .timeout(const Duration(seconds: 15));
 
           if (fotoResponse.statusCode == 200) {
             final fotoData = jsonDecode(fotoResponse.body);
-
-            ekskul['dokumentasi'] =
-                fotoData['success'] == true
-                    ? fotoData['data'] ?? []
-                    : [];
+            ekskul['dokumentasi'] = fotoData is Map &&
+                    fotoData['success'] == true
+                ? fotoData['data'] ?? []
+                : [];
           } else {
             ekskul['dokumentasi'] = [];
           }
@@ -143,19 +125,14 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
       }
 
       if (!mounted) return;
-
       setState(() {
         ekskulList = hasil;
         isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() => isLoading = false);
-      tampilkanPesan(
-        'Gagal mengambil data: $e',
-        error: true,
-      );
+      tampilkanPesan('Gagal mengambil data: $e', error: true);
     }
   }
 
@@ -163,48 +140,46 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
   // FORM TAMBAH DAN EDIT
   // ==============================
 
-  Future<void> bukaForm({
-    Map<String, dynamic>? ekskul,
-  }) async {
+  Future<void> bukaForm({Map<String, dynamic>? ekskul}) async {
     final isEdit = ekskul != null;
 
-    final namaController = TextEditingController(
-      text: ekskul?['nama']?.toString() ?? '',
-    );
-
-    final deskripsiController = TextEditingController(
-      text: ekskul?['deskripsi']?.toString() ?? '',
-    );
-
-    final jadwalController = TextEditingController(
-      text: ekskul?['jadwal']?.toString() ?? '',
-    );
-
-    final lokasiController = TextEditingController(
-      text: ekskul?['lokasi']?.toString() ?? '',
-    );
-
-    final pembinaController = TextEditingController(
-      text: ekskul?['pembina']?.toString() ?? '',
-    );
+    final namaController =
+        TextEditingController(text: ekskul?['nama']?.toString() ?? '');
+    final deskripsiController =
+        TextEditingController(text: ekskul?['deskripsi']?.toString() ?? '');
+    final jadwalController =
+        TextEditingController(text: ekskul?['jadwal']?.toString() ?? '');
+    final lokasiController =
+        TextEditingController(text: ekskul?['lokasi']?.toString() ?? '');
+    final pembinaController =
+        TextEditingController(text: ekskul?['pembina']?.toString() ?? '');
 
     String status = ekskul?['status']?.toString() ?? 'aktif';
     XFile? fotoTerpilih;
-
     final formKey = GlobalKey<FormState>();
 
-    await showDialog(
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
+        final screenSize = MediaQuery.sizeOf(dialogContext);
+        final dialogWidth = (screenSize.width - 64).clamp(0.0, 460.0).toDouble();
+        final maxFormHeight = screenSize.height * 0.55;
+
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 24,
+              ),
               backgroundColor: Colors.white,
               surfaceTintColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
+              titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               title: Text(
                 isEdit ? 'Edit Ekskul' : 'Tambah Ekskul',
                 style: const TextStyle(
@@ -214,169 +189,124 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                 ),
               ),
               content: SizedBox(
-                width: 430,
-                child: SingleChildScrollView(
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _formField(
-                          namaController,
-                          'Nama Ekstrakurikuler',
-                          Icons.groups_rounded,
-                          hint: 'Contoh: Basket',
-                        ),
-                        _gap,
-                        _formField(
-                          deskripsiController,
-                          'Deskripsi',
-                          Icons.description_outlined,
-                          hint: 'Deskripsi kegiatan',
-                          maxLines: 3,
-                          required: false,
-                        ),
-                        _gap,
-                        _formField(
-                          jadwalController,
-                          'Jadwal',
-                          Icons.calendar_month_outlined,
-                          hint: 'Contoh: Jumat, 15.00',
-                          required: false,
-                        ),
-                        _gap,
-                        _formField(
-                          lokasiController,
-                          'Lokasi',
-                          Icons.location_on_outlined,
-                          hint: 'Contoh: Lapangan sekolah',
-                          required: false,
-                        ),
-                        _gap,
-                        _formField(
-                          pembinaController,
-                          'Pembina',
-                          Icons.person_outline_rounded,
-                          hint: 'Nama pembina ekskul',
-                          required: false,
-                        ),
-                        _gap,
-
-                        // Status
-                        DropdownButtonFormField<String>(
-                          initialValue: status,
-                          decoration: _inputDecoration(
-                            'Status',
-                            Icons.toggle_on_outlined,
+                width: dialogWidth,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxFormHeight),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Form(
+                      key: formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _formField(
+                            namaController,
+                            'Nama Ekstrakurikuler',
+                            Icons.groups_rounded,
+                            hint: 'Contoh: Basket',
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'aktif',
-                              child: Text('Aktif'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'nonaktif',
-                              child: Text('Nonaktif'),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setDialogState(() => status = value);
-                            }
-                          },
-                        ),
-
-                        _gap,
-
-                        // Dokumentasi
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(13),
-                          decoration: BoxDecoration(
-                            color: backgroundColor,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: const Color(0xFFE2E8F0),
-                            ),
+                          _gap,
+                          _formField(
+                            deskripsiController,
+                            'Deskripsi',
+                            Icons.description_outlined,
+                            hint: 'Deskripsi kegiatan',
+                            maxLines: 3,
+                            required: false,
                           ),
-                          child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                            children: [
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.photo_library_outlined,
-                                    color: primaryColor,
-                                    size: 20,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Dokumentasi Kegiatan',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
+                          _gap,
+                          _formField(
+                            jadwalController,
+                            'Jadwal',
+                            Icons.calendar_month_outlined,
+                            hint: 'Contoh: Jumat, 15.00',
+                            required: false,
+                          ),
+                          _gap,
+                          _formField(
+                            lokasiController,
+                            'Lokasi',
+                            Icons.location_on_outlined,
+                            hint: 'Contoh: Lapangan sekolah',
+                            required: false,
+                          ),
+                          _gap,
+                          _formField(
+                            pembinaController,
+                            'Pembina',
+                            Icons.person_outline_rounded,
+                            hint: 'Nama pembina ekskul',
+                            required: false,
+                          ),
+                          _gap,
+                          DropdownButtonFormField<String>(
+                            value: status,
+                            isExpanded: true,
+                            decoration: _inputDecoration(
+                              'Status',
+                              Icons.toggle_on_outlined,
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'aktif',
+                                child: Text('Aktif'),
                               ),
-                              const SizedBox(height: 10),
-
-                              if (fotoTerpilih != null)
-                                ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(10),
-                                  child: Image.file(
-                                    File(fotoTerpilih!.path),
-                                    width: double.infinity,
-                                    height: 140,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-
-                              if (fotoTerpilih != null)
-                                const SizedBox(height: 10),
-
-                              OutlinedButton.icon(
-                                onPressed: () async {
-                                  final foto =
-                                      await imagePicker.pickImage(
-                                    source: ImageSource.gallery,
-                                    imageQuality: 80,
-                                  );
-
-                                  if (foto != null) {
-                                    setDialogState(() {
-                                      fotoTerpilih = foto;
-                                    });
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.add_photo_alternate_outlined,
-                                ),
-                                label: const Text('Pilih Foto'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: primaryColor,
-                                ),
-                              ),
-
-                              const Text(
-                                'Format JPG, PNG, atau WEBP. '
-                                'Maksimal 5 MB.',
-                                style: TextStyle(
-                                  color: mutedColor,
-                                  fontSize: 11,
-                                ),
+                              DropdownMenuItem(
+                                value: 'nonaktif',
+                                child: Text('Nonaktif'),
                               ),
                             ],
+                            onChanged: isSaving
+                                ? null
+                                : (value) {
+                                    if (value != null) {
+                                      setDialogState(() => status = value);
+                                    }
+                                  },
                           ),
-                        ),
-                      ],
+                          _gap,
+                          _buildDokumentasiPicker(
+                            fotoTerpilih: fotoTerpilih,
+                            isSaving: isSaving,
+                            onPilihFoto: () async {
+                              try {
+                                final foto = await imagePicker.pickImage(
+                                  source: ImageSource.gallery,
+                                  imageQuality: 80,
+                                );
+
+                                if (foto == null || !context.mounted) return;
+
+                                final ukuran = await File(foto.path).length();
+                                if (ukuran > 5 * 1024 * 1024) {
+                                  tampilkanPesan(
+                                    'Ukuran foto maksimal 5 MB',
+                                    error: true,
+                                  );
+                                  return;
+                                }
+
+                                setDialogState(() {
+                                  fotoTerpilih = foto;
+                                });
+                              } catch (e) {
+                                tampilkanPesan(
+                                  'Gagal memilih foto: $e',
+                                  error: true,
+                                );
+                              }
+                            },
+                            onHapusFoto: () {
+                              setDialogState(() => fotoTerpilih = null);
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-              actionsPadding:
-                  const EdgeInsets.fromLTRB(18, 0, 18, 16),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
               actions: [
                 TextButton(
                   onPressed: isSaving
@@ -388,9 +318,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                   onPressed: isSaving
                       ? null
                       : () async {
-                          if (!formKey.currentState!.validate()) {
-                            return;
-                          }
+                          if (!formKey.currentState!.validate()) return;
 
                           setDialogState(() => isSaving = true);
 
@@ -398,8 +326,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                             isEdit: isEdit,
                             id: ekskul?['id'],
                             nama: namaController.text.trim(),
-                            deskripsi:
-                                deskripsiController.text.trim(),
+                            deskripsi: deskripsiController.text.trim(),
                             jadwal: jadwalController.text.trim(),
                             lokasi: lokasiController.text.trim(),
                             pembina: pembinaController.text.trim(),
@@ -429,6 +356,13 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColor,
                     foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
                   ),
                 ),
               ],
@@ -443,6 +377,106 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
     jadwalController.dispose();
     lokasiController.dispose();
     pembinaController.dispose();
+  }
+
+  Widget _buildDokumentasiPicker({
+    required XFile? fotoTerpilih,
+    required bool isSaving,
+    required VoidCallback onPilihFoto,
+    required VoidCallback onHapusFoto,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.photo_library_outlined,
+                color: primaryColor,
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Dokumentasi Kegiatan',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (fotoTerpilih != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.file(
+                File(fotoTerpilih.path),
+                width: double.infinity,
+                height: 140,
+                fit: BoxFit.cover,
+                errorBuilder: (_, error, stackTrace) => Container(
+                  height: 100,
+                  alignment: Alignment.center,
+                  color: const Color(0xFFE2E8F0),
+                  child: const Icon(Icons.broken_image_outlined),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: isSaving ? null : onHapusFoto,
+                icon: const Icon(Icons.delete_outline, size: 17),
+                label: const Text('Hapus foto'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.red,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+          ],
+          OutlinedButton.icon(
+            onPressed: isSaving ? null : onPilihFoto,
+            icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+            label: Text(
+              fotoTerpilih == null ? 'Pilih Foto' : 'Ganti Foto',
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: primaryColor,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Format JPG, PNG, atau WEBP. Maksimal 5 MB.',
+            style: TextStyle(
+              color: mutedColor,
+              fontSize: 10,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   static const SizedBox _gap = SizedBox(height: 13);
@@ -525,9 +559,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
     XFile? foto,
   }) async {
     try {
-      final url = isEdit
-          ? '${baseUrl}update.php'
-          : '${baseUrl}tambah.php';
+      final url = isEdit ? '${baseUrl}update.php' : '${baseUrl}tambah.php';
 
       final body = <String, String>{
         'nama': nama,
@@ -542,30 +574,30 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
         body['status'] = status;
       }
 
-      final response = await http.post(
-        Uri.parse(url),
-        body: body,
-      ).timeout(const Duration(seconds: 20));
+      final response = await http
+          .post(Uri.parse(url), body: body)
+          .timeout(const Duration(seconds: 20));
 
       final result = jsonDecode(response.body);
-
       if (response.statusCode != 200 ||
+          result is! Map ||
           result['success'] != true) {
         throw Exception(
-          result['message'] ?? 'Gagal menyimpan ekskul',
+          result is Map
+              ? result['message'] ?? 'Gagal menyimpan ekskul'
+              : 'Respons server tidak valid',
         );
       }
 
       // ID dibutuhkan untuk mengunggah dokumentasi.
-      final ekskulId = isEdit
-          ? id.toString()
-          : result['id'].toString();
-
+      final dynamic idHasil = isEdit ? id : result['id'];
       if (foto != null) {
-        await uploadDokumentasi(
-          ekskulId,
-          foto,
-        );
+        if (idHasil == null) {
+          throw Exception(
+            'Ekskul tersimpan, tetapi ID tidak ditemukan untuk upload foto',
+          );
+        }
+        await uploadDokumentasi(idHasil.toString(), foto);
       }
 
       if (!mounted) return true;
@@ -575,15 +607,10 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
             ? 'Ekskul berhasil diperbarui'
             : 'Ekskul berhasil ditambahkan',
       );
-
       await ambilData();
-
       return true;
     } catch (e) {
-      tampilkanPesan(
-        'Gagal menyimpan: $e',
-        error: true,
-      );
+      tampilkanPesan('Gagal menyimpan: $e', error: true);
       return false;
     }
   }
@@ -592,10 +619,12 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
   // UPLOAD DOKUMENTASI
   // ==============================
 
-  Future<void> uploadDokumentasi(
-    String ekskulId,
-    XFile foto,
-  ) async {
+  Future<void> uploadDokumentasi(String ekskulId, XFile foto) async {
+    final ukuran = await File(foto.path).length();
+    if (ukuran > 5 * 1024 * 1024) {
+      throw Exception('Ukuran foto maksimal 5 MB');
+    }
+
     final request = http.MultipartRequest(
       'POST',
       Uri.parse(uploadUrl),
@@ -603,33 +632,28 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
 
     request.fields['ekskul_id'] = ekskulId;
     request.fields['keterangan'] = 'Dokumentasi kegiatan';
-
     request.files.add(
-      await http.MultipartFile.fromPath(
-        'gambar',
-        foto.path,
-      ),
+      await http.MultipartFile.fromPath('gambar', foto.path),
     );
 
-    final streamedResponse = await request.send()
-        .timeout(const Duration(seconds: 60));
-
-    final response = await http.Response.fromStream(
-      streamedResponse,
-    );
-
+    final streamedResponse =
+        await request.send().timeout(const Duration(seconds: 60));
+    final response = await http.Response.fromStream(streamedResponse);
     final result = jsonDecode(response.body);
 
     if (response.statusCode != 200 ||
+        result is! Map ||
         result['success'] != true) {
       throw Exception(
-        result['message'] ?? 'Gagal mengunggah foto',
+        result is Map
+            ? result['message'] ?? 'Gagal mengunggah foto'
+            : 'Respons upload tidak valid',
       );
     }
   }
 
   // ==============================
-  // HAPUS / NONAKTIFKAN
+  // NONAKTIFKAN EKSKUL
   // ==============================
 
   Future<void> nonaktifkanEkskul(
@@ -640,8 +664,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Nonaktifkan Ekskul?'),
         content: Text(
-          'Apakah kamu yakin ingin menonaktifkan '
-          '${ekskul['nama']}?',
+          'Apakah kamu yakin ingin menonaktifkan ${ekskul['nama']}?',
         ),
         actions: [
           TextButton(
@@ -669,9 +692,10 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
       );
 
       final result = jsonDecode(response.body);
-
-      if (result['success'] != true) {
-        throw Exception(result['message']);
+      if (result is! Map || result['success'] != true) {
+        throw Exception(
+          result is Map ? result['message'] : 'Respons server tidak valid',
+        );
       }
 
       tampilkanPesan('Ekskul berhasil dinonaktifkan');
@@ -688,9 +712,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
   // AKTIFKAN KEMBALI
   // ==============================
 
-  Future<void> aktifkanEkskul(
-    Map<String, dynamic> ekskul,
-  ) async {
+  Future<void> aktifkanEkskul(Map<String, dynamic> ekskul) async {
     try {
       final response = await http.post(
         Uri.parse('${baseUrl}update.php'),
@@ -706,18 +728,16 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
       );
 
       final result = jsonDecode(response.body);
-
-      if (result['success'] != true) {
-        throw Exception(result['message']);
+      if (result is! Map || result['success'] != true) {
+        throw Exception(
+          result is Map ? result['message'] : 'Respons server tidak valid',
+        );
       }
 
       tampilkanPesan('Ekskul berhasil diaktifkan');
       await ambilData();
     } catch (e) {
-      tampilkanPesan(
-        'Gagal mengaktifkan ekskul: $e',
-        error: true,
-      );
+      tampilkanPesan('Gagal mengaktifkan ekskul: $e', error: true);
     }
   }
 
@@ -802,14 +822,11 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
               ],
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: TextField(
               controller: searchController,
-              onChanged: (value) {
-                setState(() => searchQuery = value);
-              },
+              onChanged: (value) => setState(() => searchQuery = value),
               decoration: InputDecoration(
                 hintText: 'Cari nama atau pembina ekskul...',
                 prefixIcon: const Icon(Icons.search_rounded),
@@ -817,32 +834,23 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(13),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE2E8F0),
-                  ),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(13),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE2E8F0),
-                  ),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(13),
-                  borderSide: const BorderSide(
-                    color: primaryColor,
-                  ),
+                  borderSide: const BorderSide(color: primaryColor),
                 ),
               ),
             ),
           ),
-
           Expanded(
             child: isLoading
                 ? const Center(
-                    child: CircularProgressIndicator(
-                      color: primaryColor,
-                    ),
+                    child: CircularProgressIndicator(color: primaryColor),
                   )
                 : RefreshIndicator(
                     onRefresh: ambilData,
@@ -868,17 +876,13 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                             ],
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(
-                              16, 3, 16, 95,
-                            ),
+                            padding: const EdgeInsets.fromLTRB(16, 3, 16, 95),
                             itemCount: data.length,
                             separatorBuilder: (_, index) =>
                                 const SizedBox(height: 10),
                             itemBuilder: (context, index) {
                               final ekskul = data[index];
-                              final aktif =
-                                  ekskul['status'] == 'aktif';
-
+                              final aktif = ekskul['status'] == 'aktif';
                               final foto =
                                   ekskul['dokumentasi'] as List? ?? [];
 
@@ -886,15 +890,13 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  borderRadius:
-                                      BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
                                     color: const Color(0xFFE7EBF1),
                                   ),
                                 ),
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
                                       children: [
@@ -918,12 +920,11 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                ekskul['nama'] ?? '',
+                                                ekskul['nama']?.toString() ?? '',
                                                 style: const TextStyle(
                                                   color: textColor,
                                                   fontSize: 15,
-                                                  fontWeight:
-                                                      FontWeight.w800,
+                                                  fontWeight: FontWeight.w800,
                                                 ),
                                               ),
                                               const SizedBox(height: 5),
@@ -949,9 +950,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                                             if (aktif)
                                               const PopupMenuItem(
                                                 value: 'nonaktif',
-                                                child: Text(
-                                                  'Nonaktifkan',
-                                                ),
+                                                child: Text('Nonaktifkan'),
                                               )
                                             else
                                               const PopupMenuItem(
@@ -962,13 +961,12 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                                         ),
                                       ],
                                     ),
-
                                     const SizedBox(height: 12),
-
                                     if ((ekskul['deskripsi'] ?? '')
-                                        .toString().isNotEmpty)
+                                        .toString()
+                                        .isNotEmpty)
                                       Text(
-                                        ekskul['deskripsi'],
+                                        ekskul['deskripsi'].toString(),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
@@ -977,22 +975,19 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                                           height: 1.4,
                                         ),
                                       ),
-
                                     const SizedBox(height: 10),
-
                                     _infoRow(
                                       Icons.calendar_month_outlined,
-                                      ekskul['jadwal'] ?? '-',
+                                      ekskul['jadwal']?.toString() ?? '-',
                                     ),
                                     _infoRow(
                                       Icons.location_on_outlined,
-                                      ekskul['lokasi'] ?? '-',
+                                      ekskul['lokasi']?.toString() ?? '-',
                                     ),
                                     _infoRow(
                                       Icons.person_outline,
-                                      ekskul['pembina'] ?? '-',
+                                      ekskul['pembina']?.toString() ?? '-',
                                     ),
-
                                     if (foto.isNotEmpty) ...[
                                       const SizedBox(height: 12),
                                       const Text(
@@ -1007,29 +1002,38 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                                       SizedBox(
                                         height: 85,
                                         child: ListView.separated(
-                                          scrollDirection:
-                                              Axis.horizontal,
+                                          scrollDirection: Axis.horizontal,
                                           itemCount: foto.length,
                                           separatorBuilder: (_, index) =>
                                               const SizedBox(width: 8),
                                           itemBuilder: (_, fotoIndex) {
-                                            final url =
-                                                foto[fotoIndex]['url']
-                                                    ?.toString() ?? '';
+                                            final item = foto[fotoIndex];
+                                            final url = item is Map
+                                                ? item['url']?.toString() ?? ''
+                                                : '';
 
                                             return ClipRRect(
                                               borderRadius:
                                                   BorderRadius.circular(9),
                                               child: url.isEmpty
-                                                  ? const SizedBox()
+                                                  ? Container(
+                                                      width: 105,
+                                                      color: backgroundColor,
+                                                      child: const Icon(
+                                                        Icons.image_not_supported,
+                                                      ),
+                                                    )
                                                   : Image.network(
                                                       url,
                                                       width: 105,
                                                       height: 85,
                                                       fit: BoxFit.cover,
-                                                      errorBuilder:
-                                                          (_, error, stack) =>
-                                                              Container(
+                                                      errorBuilder: (
+                                                        _,
+                                                        error,
+                                                        stackTrace,
+                                                      ) =>
+                                                          Container(
                                                         width: 105,
                                                         color: backgroundColor,
                                                         child: const Icon(
@@ -1042,9 +1046,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
                                         ),
                                       ),
                                     ],
-
                                     const SizedBox(height: 8),
-
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: TextButton.icon(
@@ -1074,10 +1076,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
 
   Widget _statusBadge(bool aktif) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: aktif
             ? const Color(0xFFDCFCE7)
@@ -1125,10 +1124,7 @@ class _AdminEkskulPageState extends State<AdminEkskulPage> {
     Color color,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 11),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(12),
