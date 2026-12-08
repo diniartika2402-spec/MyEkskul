@@ -204,54 +204,6 @@ class AdminDashboardPage extends StatelessWidget {
 
               const SizedBox(height: 18),
 
-              // Judul statistik
-              const Text(
-                'Ringkasan Data',
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Statistik dalam dua kolom
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 2.25,
-                children: const [
-                  _CompactStatCard(
-                    title: 'Total Pengguna',
-                    value: '120',
-                    icon: Icons.people_alt_rounded,
-                    color: Color(0xFF2563EB),
-                  ),
-                  _CompactStatCard(
-                    title: 'Total Ekskul',
-                    value: '12',
-                    icon: Icons.groups_rounded,
-                    color: Color(0xFF0F766E),
-                  ),
-                  _CompactStatCard(
-                    title: 'Pertanyaan',
-                    value: '20',
-                    icon: Icons.quiz_rounded,
-                    color: Color(0xFFD97706),
-                  ),
-                  _CompactStatCard(
-                    title: 'Pendaftar',
-                    value: '85',
-                    icon: Icons.how_to_reg_rounded,
-                    color: Color(0xFF7C3AED),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 18),
 
               // Menu utama
               const Text(
