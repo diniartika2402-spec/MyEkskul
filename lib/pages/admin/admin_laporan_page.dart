@@ -1,5 +1,8 @@
 
 import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:open_filex/open_filex.dart';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -23,6 +26,8 @@ class _AdminLaporanPageState extends State<AdminLaporanPage> {
 
   bool isLoading = true;
   bool isError = false;
+  bool isExporting = false; 
+
   String errorMessage = '';
 
   Map<String, dynamic> ringkasan = {};
@@ -134,6 +139,74 @@ class _AdminLaporanPageState extends State<AdminLaporanPage> {
       });
     }
   }
+
+
+Future<void> unduhLaporan(String format) async {
+  if (isExporting) return;
+
+  setState(() => isExporting = true);
+
+  try {
+    final params = <String, String>{};
+
+    if (tanggalMulai != null) {
+      params['tanggal_mulai'] = tanggalApi(tanggalMulai!);
+    }
+
+    if (tanggalSelesai != null) {
+      params['tanggal_selesai'] = tanggalApi(tanggalSelesai!);
+    }
+
+    if (ekskulTerpilih != null) {
+      params['ekskul_id'] = ekskulTerpilih.toString();
+    }
+
+    final uri = Uri.parse(
+      '${apiUrl}${format == 'excel' ? 'excel.php' : 'pdf.php'}',
+    ).replace(
+      queryParameters: params.isEmpty ? null : params,
+    );
+
+    final response = await http.get(uri).timeout(
+      const Duration(seconds: 60),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Gagal mengunduh laporan');
+    }
+
+    final directory = await getApplicationDocumentsDirectory();
+
+    final extension = format == 'excel' ? 'xlsx' : 'pdf';
+
+    final file = File(
+      '${directory.path}/laporan_myekskul_${DateTime.now().millisecondsSinceEpoch}.$extension',
+    );
+
+    await file.writeAsBytes(response.bodyBytes);
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Laporan $extension berhasil diunduh'),
+      ),
+    );
+
+    await OpenFilex.open(file.path);
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Gagal: $e')),
+    );
+  } finally {
+    if (mounted) {
+      setState(() => isExporting = false);
+    }
+  }
+}
+
 
   Future<void> pilihTanggal(bool mulai) async {
     final sekarang = DateTime.now();
@@ -333,73 +406,86 @@ class _AdminLaporanPageState extends State<AdminLaporanPage> {
   }
 
   // STATISTIK
-  Widget kartuStatistik(
-    String judul,
-    dynamic angka,
-    IconData icon,
-    Color warna,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFFE9EEF3)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+  
+Widget kartuStatistik(
+  String judul,
+  dynamic angka,
+  IconData icon,
+  Color warna,
+) {
+  return Container(
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(
+        color: const Color(0xFFE8EEF2),
+        width: 1,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 37,
-                height: 37,
-                decoration: BoxDecoration(
-                  color: warna.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(icon, color: warna, size: 20),
+      boxShadow: [
+        BoxShadow(
+          color: warna.withValues(alpha: 0.07),
+          blurRadius: 14,
+          offset: const Offset(0, 5),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: warna.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(13),
               ),
-              const Spacer(),
-              Icon(
-                Icons.trending_up_rounded,
-                color: warna.withValues(alpha: 0.45),
-                size: 17,
+              child: Icon(
+                icon,
+                color: warna,
+                size: 22,
               ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          Text(
-            '${angka ?? 0}',
-            style: TextStyle(
-              color: warna,
-              fontSize: 25,
-              fontWeight: FontWeight.w900,
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            judul,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: muted,
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
+            const Spacer(),
+            Icon(
+              Icons.trending_up_rounded,
+              color: warna.withValues(alpha: 0.45),
+              size: 19,
             ),
+          ],
+        ),
+
+        const Spacer(),
+
+        Text(
+          '${angka ?? 0}',
+          style: TextStyle(
+            color: warna,
+            fontSize: 27,
+            fontWeight: FontWeight.w900,
+            height: 1.1,
           ),
-        ],
-      ),
-    );
-  }
+        ),
+
+        const SizedBox(height: 6),
+
+        Text(
+          judul,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Color(0xFF64748B),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 
   Widget statistikSection() {
     final data = [
@@ -455,7 +541,7 @@ class _AdminLaporanPageState extends State<AdminLaporanPage> {
             crossAxisCount: 2,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            mainAxisExtent: 125,
+            mainAxisExtent: 150,
           ),
           itemBuilder: (context, index) {
             final item = data[index];
@@ -682,116 +768,157 @@ class _AdminLaporanPageState extends State<AdminLaporanPage> {
   }
 
   // REKAP EKSKUL
-  Widget rekapCard(Map<String, dynamic> item) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+  
+
+Widget rekapCard(Map<String, dynamic> item) {
+  return Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(
+      horizontal: 12,
+      vertical: 11,
+    ),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: const Color(0xFFE9EEF3),
+      ),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                nilai(item['nama_ekskul']),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: textColor,
+                ),
+              ),
+            ),
+            Text(
+              '${item['total_pendaftar'] ?? 0} pendaftar',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: primary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Pembina: ${nilai(item['pembina'])}',
+          style: const TextStyle(
+            fontSize: 10,
+            color: muted,
+          ),
+        ),
+        const SizedBox(height: 9),
+        Row(
+          children: [
+            _statusText(
+              'Menunggu',
+              item['menunggu'],
+              const Color(0xFFD97706),
+            ),
+            const SizedBox(width: 15),
+            _statusText(
+              'Disetujui',
+              item['disetujui'],
+              const Color(0xFF16A34A),
+            ),
+            const SizedBox(width: 15),
+            _statusText(
+              'Ditolak',
+              item['ditolak'],
+              const Color(0xFFDC2626),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _statusText(
+  String label,
+  dynamic angka,
+  Color warna,
+) {
+  return Expanded(
+    child: Row(
+      children: [
+        Text(
+          '${angka ?? 0}',
+          style: TextStyle(
+            color: warna,
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: muted,
+              fontSize: 9,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _rekapMini(
+  String label,
+  dynamic angka,
+  Color warna,
+  Color latar,
+) {
+  return Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 5,
+        vertical: 8,
+      ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFFE9EEF3)),
+        color: latar,
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 43,
-                height: 43,
-                decoration: BoxDecoration(
-                  color: primaryLight,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.groups_rounded,
-                  color: primary,
-                  size: 23,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      nilai(item['nama_ekskul']),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: textColor,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Pembina: ${nilai(item['pembina'])}',
-                      style: const TextStyle(
-                        color: muted,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '${item['total_pendaftar'] ?? 0}',
-                    style: const TextStyle(
-                      color: primary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const Text(
-                    'Pendaftar',
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 9,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          Text(
+            '${angka ?? 0}',
+            style: TextStyle(
+              color: warna,
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+            ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 15),
-            child: Divider(height: 1, color: Color(0xFFEDF0F4)),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: _angkaStatus(
-                  'Menunggu',
-                  item['menunggu'],
-                  const Color(0xFFD97706),
-                  const Color(0xFFFFF7E6),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _angkaStatus(
-                  'Disetujui',
-                  item['disetujui'],
-                  const Color(0xFF16A34A),
-                  const Color(0xFFEAF8EF),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _angkaStatus(
-                  'Ditolak',
-                  item['ditolak'],
-                  const Color(0xFFDC2626),
-                  const Color(0xFFFFEEEE),
-                ),
-              ),
-            ],
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: warna,
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _angkaStatus(
     String label,
@@ -1145,6 +1272,50 @@ class _AdminLaporanPageState extends State<AdminLaporanPage> {
                       headerLaporan(),
 
                       const SizedBox(height: 25),
+
+                      Row(
+  children: [
+    Expanded(
+      child: ElevatedButton.icon(
+        onPressed: isExporting
+            ? null
+            : () => unduhLaporan('excel'),
+        icon: const Icon(Icons.table_view_rounded),
+        label: const Text('Download Excel'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 13),
+        ),
+      ),
+    ),
+    const SizedBox(width: 10),
+    Expanded(
+      child: ElevatedButton.icon(
+        onPressed: isExporting
+            ? null
+            : () => unduhLaporan('pdf'),
+        icon: const Icon(Icons.picture_as_pdf_rounded),
+        label: const Text('Download PDF'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFDC2626),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 13),
+        ),
+      ),
+    ),
+  ],
+),
+
+if (isExporting)
+  const Padding(
+    padding: EdgeInsets.all(12),
+    child: Center(
+      child: CircularProgressIndicator(color: primary),
+    ),
+  ),
+
+const SizedBox(height: 25),
 
                       statistikSection(),
 
