@@ -275,67 +275,112 @@ _judulBagian(
   }
 
   Widget _buildHero() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [primary, primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  // Ambil foto dokumentasi pertama
+  String? fotoUtama;
+
+  for (final item in dokumentasi) {
+    if (item is Map) {
+      final gambar = item['gambar']?.toString().trim() ?? '';
+
+      if (gambar.isNotEmpty) {
+        fotoUtama =
+            'http://10.0.2.2/myekskul_api/uploads/ekskul/$gambar';
+        break;
+      }
+    }
+  }
+
+  return Container(
+    width: double.infinity,
+    height: 230,
+    decoration: BoxDecoration(
+      color: primary,
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(
+          color: primary.withOpacity(0.18),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
         ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: primary.withOpacity(0.18),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
+      ],
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        // FOTO EKSTRAKURIKULER
+        if (fotoUtama != null)
+          Image.network(
+            fotoUtama,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) {
+              return Container(
+                color: primary,
+                child: const Icon(
+                  Icons.groups_rounded,
+                  color: Colors.white,
+                  size: 65,
+                ),
+              );
+            },
+          )
+        else
           Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.25),
-              ),
-            ),
+            color: primary,
             child: const Icon(
               Icons.groups_rounded,
-              size: 42,
               color: Colors.white,
+              size: 65,
             ),
           ),
-          const SizedBox(height: 18),
-          Text(
-            nama.trim().isEmpty ? 'Ekstrakurikuler' : nama.trim(),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              height: 1.3,
+
+        // LAPISAN GELAP AGAR TEKS TERBACA
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.transparent,
+                Colors.black.withOpacity(0.75),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Kenali kegiatan dan informasi lengkapnya',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: Colors.white.withOpacity(0.85),
-            ),
+        ),
+
+        // NAMA EKSTRAKURIKULER
+        Positioned(
+          left: 20,
+          right: 20,
+          bottom: 22,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                nama.trim().isEmpty
+                    ? 'Ekstrakurikuler'
+                    : nama.trim(),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Kenali kegiatan dan informasi lengkapnya',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.white,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _judulBagian(String judul, IconData icon) {
     return Row(
