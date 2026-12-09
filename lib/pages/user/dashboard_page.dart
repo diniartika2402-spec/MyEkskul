@@ -34,7 +34,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   static const Color navy = Color(0xFF172C3F);
   static const Color teal = Color(0xFF0F766E);
-  static const Color background = Color(0xFFF5F7F8);
+  static const Color background = Color(0xFFF3F7F6);
   static const Color dark = Color(0xFF243447);
   static const Color muted = Color(0xFF8793A1);
   static const Color border = Color(0xFFE8EDF0);
@@ -291,8 +291,8 @@ class _DashboardPageState extends State<DashboardPage> {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 30,
+                height: 30,
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(12),
@@ -545,83 +545,89 @@ class _DashboardPageState extends State<DashboardPage> {
   // MENU ITEM
   // =====================================
 
-  Widget menuItem({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color iconColor,
-    required Color iconBg,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(15),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 14,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: border),
-          ),
-          child: Row(
-            children: [
-
-              Container(
-                width: 43,
-                height: 43,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
+  
+Widget menuItem({
+  required IconData icon,
+  required String title,
+  required String subtitle,
+  required Color iconColor,
+  required Color iconBg,
+  required VoidCallback onTap,
+}) {
+  return Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: border),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF172C3F).withOpacity(0.035),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 43,
+                  height: 43,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: iconColor,
+                    size: 22,
+                  ),
                 ),
-                child: Icon(
-                  icon,
-                  color: iconColor,
-                  size: 21,
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 17,
+                  color: Color(0xFFADB8C1),
                 ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: dark,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
               ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: dark,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: muted,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: muted,
+                fontSize: 10,
               ),
-
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: Color(0xFFABB5BE),
-                size: 14,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   // =====================================
   // BUILD
@@ -653,94 +659,97 @@ class _DashboardPageState extends State<DashboardPage> {
 
                     const SizedBox(height: 27),
 
-                    const Text(
-                      'Jelajahi MyEkskul',
-                      style: TextStyle(
-                        color: dark,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    const Text(
-                      'Pilih fitur yang ingin kamu akses.',
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 11,
-                      ),
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    menuItem(
-                      icon: Icons.assignment_outlined,
-                      title: 'Kuesioner Minat',
-                      subtitle: 'Kenali minat dan bakatmu',
-                      iconColor: teal,
-                      iconBg: Color(0xFFE3F2EF),
-                      onTap: () => openKuesioner(context),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    menuItem(
-                      icon: Icons.emoji_events_outlined,
-                      title: 'Hasil Rekomendasi',
-                      subtitle: 'Lihat hasil rekomendasi ekskul',
-                      iconColor: Color(0xFFD18A18),
-                      iconBg: Color(0xFFFFF2D9),
-                      onTap: () => openHasil(context),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    menuItem(
-                      icon: Icons.groups_outlined,
-                      title: 'Daftar Ekstrakurikuler',
-                      subtitle: 'Jelajahi kegiatan sekolah',
-                      iconColor: Color(0xFF5868C7),
-                      iconBg: Color(0xFFEAECFA),
-                      onTap: () => openEkskul(context),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // MENU NOTIFIKASI
-                    menuItem(
-                      icon: Icons.notifications_active_outlined,
-                      title: 'Notifikasi',
-                      subtitle: jumlahBelumDibaca > 0
-                          ? '$jumlahBelumDibaca notifikasi belum dibaca'
-                          : 'Lihat pemberitahuan pendaftaran',
-                      iconColor: teal,
-                      iconBg: Color(0xFFE3F2EF),
-                      onTap: () => openNotifikasi(context),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    menuItem(
-                      icon: Icons.person_outline_rounded,
-                      title: 'Profil Saya',
-                      subtitle: 'Lihat informasi akun',
-                      iconColor: Color(0xFFD45D64),
-                      iconBg: Color(0xFFFCE9EA),
-                      onTap: () => openProfile(context),
-                    ),
-
-                    menuItem(
-  icon: Icons.history_rounded,
-  title: 'Riwayat Pendaftaran',
-  subtitle: 'Lihat seluruh riwayat pendaftaran ekskul',
-  iconColor: const Color(0xFF0F766E),
-  iconBg: const Color(0xFFDDF3EF),
-  onTap: () => openRiwayat(context),
+                    
+const Text(
+  'Jelajahi MyEkskul',
+  style: TextStyle(
+    color: dark,
+    fontSize: 19,
+    fontWeight: FontWeight.w900,
+    letterSpacing: -0.4,
+  ),
 ),
 
-                    const SizedBox(height: 25),
+const SizedBox(height: 5),
+
+const Text(
+  'Semua kebutuhan kegiatanmu ada di sini.',
+  style: TextStyle(
+    color: muted,
+    fontSize: 11,
+  ),
+),
+
+const SizedBox(height: 16),
+
+GridView.count(
+  crossAxisCount: 2,
+  shrinkWrap: true,
+  physics: const NeverScrollableScrollPhysics(),
+  crossAxisSpacing: 12,
+  mainAxisSpacing: 12,
+  childAspectRatio: 1.15,
+  children: [
+    menuItem(
+      icon: Icons.assignment_outlined,
+      title: 'Kuesioner Minat',
+      subtitle: 'Kenali minat dan bakat',
+      iconColor: teal,
+      iconBg: const Color(0xFFE3F2EF),
+      onTap: () => openKuesioner(context),
+    ),
+
+    menuItem(
+      icon: Icons.emoji_events_outlined,
+      title: 'Hasil Rekomendasi',
+      subtitle: 'Lihat hasil rekomendasi',
+      iconColor: const Color(0xFFD18A18),
+      iconBg: const Color(0xFFFFF2D9),
+      onTap: () => openHasil(context),
+    ),
+
+    menuItem(
+      icon: Icons.groups_outlined,
+      title: 'Daftar Ekskul',
+      subtitle: 'Jelajahi kegiatan sekolah',
+      iconColor: const Color(0xFF5868C7),
+      iconBg: const Color(0xFFEAECFA),
+      onTap: () => openEkskul(context),
+    ),
+
+    menuItem(
+      icon: Icons.notifications_active_outlined,
+      title: 'Notifikasi',
+      subtitle: jumlahBelumDibaca > 0
+          ? '$jumlahBelumDibaca belum dibaca'
+          : 'Informasi terbaru',
+      iconColor: const Color(0xFF0F766E),
+      iconBg: const Color(0xFFE3F2EF),
+      onTap: () => openNotifikasi(context),
+    ),
+
+    menuItem(
+      icon: Icons.history_rounded,
+      title: 'Riwayat Daftar',
+      subtitle: 'Riwayat pendaftaran ekskul',
+      iconColor: const Color(0xFF0F766E),
+      iconBg: const Color(0xFFDDF3EF),
+      onTap: () => openRiwayat(context),
+    ),
+
+    menuItem(
+      icon: Icons.person_outline_rounded,
+      title: 'Profil Saya',
+      subtitle: 'Informasi akun',
+      iconColor: const Color(0xFFD45D64),
+      iconBg: const Color(0xFFFCE9EA),
+      onTap: () => openProfile(context),
+    ),
+  ],
+),
+
+const SizedBox(height: 25),
+
 
                     // ABOUT
                     Container(
